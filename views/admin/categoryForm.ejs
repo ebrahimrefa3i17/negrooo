@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= title %></title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin.css">
+    <style>
+        /* Keep existing styles */
+        .image-preview.hidden, .video-preview.hidden {
+            display: none;
+        }
+        .image-preview-container .placeholder-text {
+            color: #888;
+            text-align: center;
+            font-style: italic;
+        }
+
+        /* NEW: Styles for Variants Section */
+        .variants-section {
+            border: 1px solid #e0e0e0;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            background-color: #f9f9f9;
+            min-height: 150px;
+        }
+        .variant-group {
+            border: 1px dashed #cccccc;
+            padding: 15px;
+            margin-bottom: 15px;
+            border-radius: 5px;
+            background-color: #fff;
+            position: relative;
+            min-height: 120px;
+        }
+        .variant-group-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .variant-option {
+            border: 1px solid #e9e9e9;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            background-color: #fcfcfc;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+        }
+        .variant-option .form-group {
+            flex: 1 1 calc(33% - 20px);
+            margin-bottom: 0;
+        }
+        .variant-option .form-group label {
+            margin-bottom: 5px;
+            font-size: 0.9em;
+            color: #555;
+        }
+        .variant-option .form-control-sm {
+            height: calc(1.5em + .75rem + 2px);
+            padding: .375rem .75rem;
+            font-size: .875rem;
+        }
+        .remove-btn {
+            background: none;
+            border: none;
+            color: #dc3545;
+            font-size: 1.2em;
+            cursor: pointer;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+        }
+        .remove-group-btn {
+            background: none;
+            border: none;
+            color: #dc3545;
+            font-size: 1.5em;
+            cursor: pointer;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+        }
+        .variant-option-image-preview {
+            max-width: 60px;
+            max-height: 60px;
+            object-fit: cover;
+            border-radius: 4px;
+            margin-right: 10px;
+            border: 1px solid #eee;
+        }
+        .variant-option .form-group.image-upload-group {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1 1 calc(25% - 20px);
+        }
+        .variant-option .form-group.image-upload-group input[type="file"] {
+            font-size: 0.85rem;
+            padding: 0.375rem 0;
+        }
+        .hidden {
+            display: none !important;
+        }
+    </style>
+</head>
+<body>
+    <%- include('../partials/admin-header', { activePage: 'categories' }) %>
+    <main class="admin-container">
+        <h2 class="section-heading"><%= title %></h2> 
+
+        <form id="categoryForm" enctype="multipart/form-data">
+            <input type="hidden" id="categoryId" value="<%= typeof currentCategory !== 'undefined' && currentCategory._id ? currentCategory._id : '' %>">
+            
+            <div class="form-group">
+                <label for="name">Category Name (English):</label>
+                <input type="text" id="name" name="name" value="<%= typeof currentCategory !== 'undefined' && currentCategory.name ? currentCategory.name : '' %>" required>
+            </div>
+            <div class="form-group">
+                <label for="name_ar">Category Name (Arabic):</label>
+                <input type="text" id="name_ar" name="name_ar" value="<%= typeof currentCategory !== 'undefined' && currentCategory.name_ar ? currentCategory.name_ar : '' %>" required>
+            </div>
+            <div class="form-group">
+                <label for="description">Description (English):</label>
+                <textarea id="description" name="description" rows="3" placeholder="Enter a short description for the category (optional)"><%= typeof currentCategory !== 'undefined' && currentCategory.description ? currentCategory.description : '' %></textarea>
+            </div>
+            <div class="form-group">
+                <label for="description_ar">Description (Arabic):</label>
+                <textarea id="description_ar" name="description_ar" rows="3" placeholder="أدخل وصفًا موجزًا للفئة (اختياري)"><%= typeof currentCategory !== 'undefined' && currentCategory.description_ar ? currentCategory.description_ar : '' %></textarea>
+            </div>
+            <div class="form-group">
+                <label for="categoryImage">Category Image (English):</label>
+                <input type="file" id="categoryImage" name="categoryImage" accept="image/*" class="form-control">
+                <small class="form-text text-muted">Upload an image for the category icon/thumbnail.</small>
+                <div class="image-preview-container mt-2">
+                    <img id="categoryImagePreview" class="image-preview <%= typeof currentCategory !== 'undefined' && currentCategory.imageUrl ? '' : 'hidden' %>" src="<%= typeof currentCategory !== 'undefined' && currentCategory.imageUrl ? currentCategory.imageUrl : '#' %>" alt="Category Image Preview">
+                    <p id="categoryMediaPlaceholder" class="text-muted text-center flex-grow-1 <%= typeof currentCategory !== 'undefined' && currentCategory.imageUrl ? 'hidden' : '' %>">No image selected</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="parentCategory">Parent Category (Optional):</label>
+                <select id="parentCategory" name="parentCategory" class="form-select">
+                    <option value="">No Parent (Top-level Category)</option>
+                    <% if (typeof categories !== 'undefined' && categories.length > 0) { %>
+                        <% categories.forEach(category => { %>
+                            <% if (typeof currentCategory === 'undefined' || !currentCategory._id || category._id.toString() !== currentCategory._id.toString()) { %>
+                                <!-- ✅ UPDATED: Show both English and Arabic names -->
+                                <option value="<%= category._id %>" <%= typeof currentCategory !== 'undefined' && currentCategory.parentCategory && currentCategory.parentCategory.toString() === category._id.toString() ? 'selected' : '' %>>
+                                    <%= category.name %> (<%= category.name_ar %>)
+                                </option>
+                            <% } %>
+                        <% }); %>
+                    <% } %>
+                </select>
+                <small class="form-text text-muted">Select a parent category if this is a subcategory. Leave blank for a top-level category.</small>
+            </div>
+            
+            <div class="form-check form-switch mb-3">
+                <input class="form-check-input" type="checkbox" id="isFeatured" name="isFeatured" <%= typeof currentCategory !== 'undefined' && currentCategory.isFeatured ? 'checked' : '' %>>
+                <label class="form-check-label" for="isFeatured">Featured on Homepage</label>
+            </div> 
+            <button type="submit" class="btn-submit" id="saveCategoryBtn"><i class="fas fa-save me-2"></i>Save Category</button>
+            <a href="/admin/categories" class="btn-cancel"><i class="fas fa-times-circle me-2"></i>Cancel</a>
+        </form>
+    </main>
+    
+    <%- include('../partials/admin-footer') %>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/toast.js"></script>
+    <script src="/js/auth.js"></script>
+    <script src="/js/admin-core.js"></script>
+    <script src="/js/admin-categories.js"></script>
+</body>
+</html>
